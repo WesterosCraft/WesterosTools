@@ -23,10 +23,11 @@ import com.westeroscraft.westerostools.tools.chisel.Chisel;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.server.level.ServerPlayer;
 
 
@@ -52,12 +53,24 @@ public class WCTOOLCommand {
       .then(Commands.literal("paint")
         .then(Commands.argument("radius", DoubleArgumentType.doubleArg(1.0))
           .executes(ctx -> paint(null, DoubleArgumentType.getDouble(ctx, "radius"), ctx.getSource())))
-        .then(Commands.argument("arg", StringArgumentType.word()).suggests(suggestedSets)
+        .then(Commands.argument("arg", ResourceLocationArgument.id()).suggests(suggestedSets)
           .then(Commands.argument("radius", DoubleArgumentType.doubleArg(1.0))
-            .executes(ctx -> paint(StringArgumentType.getString(ctx, "arg"), DoubleArgumentType.getDouble(ctx, "radius"), ctx.getSource())))
-          .executes(ctx -> paint(StringArgumentType.getString(ctx, "arg"), 1.0, ctx.getSource())))
+            .executes(ctx -> paint(blockSetArg(ctx), DoubleArgumentType.getDouble(ctx, "radius"), ctx.getSource())))
+          .executes(ctx -> paint(blockSetArg(ctx), 1.0, ctx.getSource())))
         .executes(ctx -> paint(null, 1.0, ctx.getSource()))));
 	}
+
+  /**
+   * The block set argument exactly as typed. It is parsed as a resource location so
+   * that full IDs ("namespace:name") are accepted, but that would also prefix short
+   * names with "minecraft:", so read the raw text instead.
+   */
+  private static String blockSetArg(CommandContext<CommandSourceStack> ctx) {
+    return ctx.getNodes().stream()
+        .filter(n -> n.getNode().getName().equals("arg"))
+        .findFirst().orElseThrow()
+        .getRange().get(ctx.getInput());
+  }
 
   /**
    * True if the source is holding one of the dedicated tool items. Those

@@ -58,13 +58,25 @@ public class Paint implements DoubleActionBlockTool {
         return player.hasPermission("westerostools.paint");
     }
 
+    /** Select a set by name, forgetting any previously picked block. */
     public void updateSet(Actor player, String set) {
+        selectedId = null;
         updateSet(player, set, false);
     }
 
     public void updateSet(Actor player, String set, boolean singleton) {
         selectedSet = wt.getCanonicalSetName(set);
         selectedSingleton = singleton;
+    }
+
+    /* Infer the variant from the block's name, or null if there is no match. Wall-mounted
+     * blocks (wall_torch, oak_wall_sign, ...) also have "wall" in their name, so require
+     * the post property that real walls have.
+     */
+    private Variant tryInferVariant(BaseBlock block) {
+        Variant inferred = wt.tryInferBlockVariant(block.getBlockType().id());
+        if (inferred == Variant.WALL && !block.getBlockType().getPropertyMap().containsKey("up")) return null;
+        return inferred;
     }
 
     /* Computes the painted block for a given position. When strict=true, returns null
@@ -84,11 +96,12 @@ public class Paint implements DoubleActionBlockTool {
         if (fromVariant == null) {
             if (strict) {
                 // Radius mode: require explicit keyword match, no SOLID default (avoids painting air etc.)
-                Variant inferred = wt.tryInferBlockVariant(fromId);
+                Variant inferred = tryInferVariant(block);
                 if (inferred == null || !RADIUS_PAINTABLE_VARIANTS.contains(inferred)) return null;
                 fromVariant = inferred;
             } else {
-                fromVariant = wt.inferBlockVariant(fromId); // defaults to SOLID for single-block
+                fromVariant = tryInferVariant(block);
+                if (fromVariant == null) fromVariant = Variant.SOLID; // default for single-block
             }
         }
 
@@ -173,17 +186,14 @@ public class Paint implements DoubleActionBlockTool {
                     BaseBlock block = world.getFullBlock(center);
                     String fromId = block.getBlockType().id();
                     Variant fromVariant = wt.getBlockVariant(fromId);
-                    if (fromVariant == null) fromVariant = wt.inferBlockVariant(fromId);
+                    if (fromVariant == null) fromVariant = tryInferVariant(block);
+                    if (fromVariant == null) fromVariant = Variant.SOLID;
 
-                    if (fromVariant == null) {
-                        // Block doesn't belong to any known set
+                    BaseBlock newBlock = computePaintedBlock(world, center, false);
+                    if (newBlock == null) {
+                        player.printError(TextComponent.of("Block cannot be painted on since variant '" + fromVariant + "' does not exist for set '" + selectedSet + "'"));
                     } else {
-                        BaseBlock newBlock = computePaintedBlock(world, center, false);
-                        if (newBlock == null) {
-                            player.printError(TextComponent.of("Block cannot be painted on since variant '" + fromVariant + "' does not exist for set '" + selectedSet + "'"));
-                        } else {
-                            editSession.setBlock(center, newBlock);
-                        }
+                        editSession.setBlock(center, newBlock);
                     }
                 } else {
                     // Radius mode — only paint blocks explicitly in the blockset mapping

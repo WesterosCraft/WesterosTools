@@ -342,9 +342,9 @@ class SculptTransitions {
          sr(LOW,  MID,  "type:top",   Variant.STAIRS,  "half:top,shape:straight,facing:west"),
          sr(MID,  MID,  "type:top",   Variant.SOLID,   ""),
          sr(HIGH, MID,  "type:top",   Variant.STAIRS,  "half:top,shape:straight,facing:east"),
-         sr(LOW,  HIGH, "type:top",   Variant.STAIRS,  "half:bottom,shape:outer_right,facing:south"),
-         sr(MID,  HIGH, "type:top",   Variant.STAIRS,  "half:bottom,shape:straight,facing:south"),
-         sr(HIGH, HIGH, "type:top",   Variant.STAIRS,  "half:bottom,shape:outer_right,facing:east")
+         sr(LOW,  HIGH, "type:top",   Variant.STAIRS,  "half:top,shape:outer_right,facing:south"),
+         sr(MID,  HIGH, "type:top",   Variant.STAIRS,  "half:top,shape:straight,facing:south"),
+         sr(HIGH, HIGH, "type:top",   Variant.STAIRS,  "half:top,shape:outer_right,facing:east")
       )));
 
       // ===================================================================

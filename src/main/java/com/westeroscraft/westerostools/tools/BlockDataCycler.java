@@ -19,10 +19,10 @@ import com.sk89q.worldedit.world.World;
 import com.sk89q.worldedit.world.block.BaseBlock;
 import com.sk89q.worldedit.command.tool.DoubleActionBlockTool;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
  
@@ -57,7 +57,9 @@ public class BlockDataCycler implements DoubleActionBlockTool {
         return Boolean.FALSE.equals(block.getState(upProp));
     }
 
-    private final Map<UUID, Property<?>> selectedProperties = new HashMap<>();
+    // Keyed by name, not Property: a Property belongs to one block type, and using
+    // it on another type can read or change an unrelated property (notably on FAWE).
+    private final Map<UUID, String> selectedProperties = new ConcurrentHashMap<>();
 
     private boolean handleCycle(LocalConfiguration config, Player player, LocalSession session,
                                 Location clicked, boolean forward) {
@@ -77,11 +79,13 @@ public class BlockDataCycler implements DoubleActionBlockTool {
         if (!block.getStates().keySet().stream().filter(Predicate.not(isUnconnect)).findAny().isPresent()) {
             player.printError(TranslatableComponent.of("worldedit.tool.data-cycler.cant-cycle"));
         } else {
-            Property<?> currentProperty = selectedProperties.get(player.getUniqueId());
+            String selectedName = selectedProperties.get(player.getUniqueId());
+            Property<?> currentProperty = block.getStates().keySet().stream()
+                .filter(p -> p.getName().equals(selectedName)).findFirst().orElse(null);
 
-            if (currentProperty == null || (forward && block.getState(currentProperty) == null)) {
+            if (currentProperty == null && (forward || selectedName == null)) {
                 currentProperty = block.getStates().keySet().stream().filter(Predicate.not(isUnconnect)).findFirst().get();
-                selectedProperties.put(player.getUniqueId(), currentProperty);
+                selectedProperties.put(player.getUniqueId(), currentProperty.getName());
             }
 
             if (forward) {
@@ -122,7 +126,7 @@ public class BlockDataCycler implements DoubleActionBlockTool {
                 int index = properties.indexOf(currentProperty);
                 index = (index + 1) % properties.size();
                 currentProperty = properties.get(index);
-                selectedProperties.put(player.getUniqueId(), currentProperty);
+                selectedProperties.put(player.getUniqueId(), currentProperty.getName());
                 player.printInfo(TranslatableComponent.of("worldedit.tool.data-cycler.cycling", TextComponent.of(currentProperty.getName())));
 
             }

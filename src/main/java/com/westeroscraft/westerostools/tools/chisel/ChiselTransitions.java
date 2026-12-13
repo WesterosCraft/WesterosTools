@@ -410,21 +410,21 @@ class ChiselTransitions {
       
       // --- side faces (N/S/E/W) ----------------------------------
 
-      LIST.addAll(trAllSides(Variant.WALL, List.of(
+      LIST.addAll(trAllSides(Variant.FENCE, List.of(
          // --- remove connection ----------
-         sr(MID,  ALL,  "{dir.face}:true", Variant.WALL, "{dir.face}:false"),
-         sr(LOW,  ALL,  "{dir.cw}:true",   Variant.WALL, "{dir.cw}:false"),
-         sr(HIGH, ALL,  "{dir.ccw}:true",  Variant.WALL, "{dir.ccw}:false")
+         sr(MID,  ALL,  "{dir.face}:true", Variant.FENCE, "{dir.face}:false"),
+         sr(LOW,  ALL,  "{dir.cw}:true",   Variant.FENCE, "{dir.cw}:false"),
+         sr(HIGH, ALL,  "{dir.ccw}:true",  Variant.FENCE, "{dir.ccw}:false")
       )));
 
       // --- UP/DOWN faces -----------------------------------------
 
-      LIST.addAll(trBothVertical(Variant.WALL, List.of(
+      LIST.addAll(trBothVertical(Variant.FENCE, List.of(
          // --- remove connection ---------
-         sr(LOW,  MID,  "west:true",  Variant.WALL,   "west:false"),
-         sr(MID,  LOW,  "north:true", Variant.WALL,   "north:false"),
-         sr(HIGH, MID,  "east:true",  Variant.WALL,   "east:false"),
-         sr(MID,  HIGH, "south:true", Variant.WALL,   "south:false")
+         sr(LOW,  MID,  "west:true",  Variant.FENCE,   "west:false"),
+         sr(MID,  LOW,  "north:true", Variant.FENCE,   "north:false"),
+         sr(HIGH, MID,  "east:true",  Variant.FENCE,   "east:false"),
+         sr(MID,  HIGH, "south:true", Variant.FENCE,   "south:false")
       )));
 
       // ===================================================================

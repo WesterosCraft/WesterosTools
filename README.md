@@ -9,10 +9,10 @@ A Fabric mod providing specialized build tools for the [WesterosCraft](https://w
 | Minecraft | 1.21.1 | Yes |
 | Java | 21+ | Yes |
 | [Fabric Loader](https://fabricmc.net/) | 0.18.4+ | Yes |
-| [Fabric API](https://modrinth.com/mod/fabric-api) | 0.116.9+1.21.1 | Yes |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | 0.116.19+1.21.1 | Yes |
 | [WorldEdit](https://enginehub.org/worldedit/) (Fabric) | 7.3.8 | Yes |
 
-WorldEdit must be installed on the server for the mod to function. Tools are bound using WorldEdit's session system and respect WorldEdit's permission model.
+WorldEdit must be installed on the server for the mod to function. The FastAsyncWorldEdit Fabric port (2.15.1) also works in its place. Tools are bound using WorldEdit's session system and respect WorldEdit's permission model.
 
 ## Building
 
@@ -36,9 +36,13 @@ Place the built JAR (and its dependencies: Fabric API and WorldEdit) in the serv
 
 ## Server Configuration
 
-On first run, the mod creates a config directory at `config/westerostools/`. Two JSON files are read from this directory at server startup:
+On first run, the mod creates a config directory at `config/westerostools/`. Two JSON files are read at server startup:
 
 ### `blocksets.json` (required for Paint and Chisel)
+
+WesterosBlocks can write this file for you. Set `"exportBlockDefinitions": true` in `config/westerosblocks.json` once, and it exports `config/blocksets.json` on every start. WesterosTools reads that file directly, so there is nothing to copy.
+
+You can also keep a file at `config/westerostools/blocksets.json`. If both exist, the most recently modified one is used, and the server log says which. To keep using a hand-edited file, leave `exportBlockDefinitions` off.
 
 Defines named **block sets** - groups of related block variants that belong to the same material family. The Paint and Chisel tools use this mapping to swap one variant for another within the same set.
 
@@ -63,7 +67,7 @@ Defines named **block sets** - groups of related block variants that belong to t
 - `altname`: optional short alias for the set
 - `blocks`: list of block definitions, each with a block `id` and a `variant` (see [Variants](#variants) below)
 
-If `blocksets.json` is missing or empty, the mod will still load but Paint and Chisel will not be able to resolve block set relationships.
+If no `blocksets.json` is found or it is empty, the mod will still load but Paint and Chisel will not be able to resolve block set relationships.
 
 ### `custom_states.json` (optional)
 

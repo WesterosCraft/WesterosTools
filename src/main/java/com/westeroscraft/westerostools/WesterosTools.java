@@ -11,6 +11,7 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.FileAlreadyExistsException;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +57,8 @@ public class WesterosTools implements ModInitializer {
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
 	public static Path modConfigDir;
-	public static String blockSetConfigFilename;
+	public static Path blockSetConfigPath;
+	public static Path exportedBlockSetPath; // written by WesterosBlocks
 	public static String customStatesConfigFilename;
 
 	public static MinecraftServer server;
@@ -83,7 +85,8 @@ public class WesterosTools implements ModInitializer {
 		} catch (IOException e) {
 				LOGGER.error("Failed to create westerostools config directory", e);
 		}
-		blockSetConfigFilename = modConfigDir.resolve(BLOCK_SET_CONFIG).toString();
+		blockSetConfigPath = modConfigDir.resolve(BLOCK_SET_CONFIG);
+		exportedBlockSetPath = configPath.resolve(BLOCK_SET_CONFIG);
 		customStatesConfigFilename = modConfigDir.resolve(CUSTOM_STATES_CONFIG).toString();
 
 		// Register commands only when WorldEdit is present. This also keeps the
@@ -113,6 +116,10 @@ public class WesterosTools implements ModInitializer {
 		// re-fires return FAIL, which still cancels the break but sends nothing.
 		AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
 				if (!(player.getItemInHand(hand).getItem() instanceof ToolItem tool)) {
+						return InteractionResult.PASS;
+				}
+				// Fabric fires this event before vanilla's spectator check.
+				if (player.isSpectator()) {
 						return InteractionResult.PASS;
 				}
 				if (world.isClientSide) {
@@ -176,12 +183,7 @@ public class WesterosTools implements ModInitializer {
     LOGGER.info("Found WorldEdit " + worldedit.get().getMetadata().getVersion().getFriendlyString());
 
 		// Initialize block sets
-		try {
-				config = loadModConfig(blockSetConfigFilename, BlockSetConfig.class);
-		} catch (ConfigNotFoundException | JsonSyntaxException | JsonIOException ex) {
-				LOGGER.warn(BLOCK_SET_CONFIG + " missing or could not be read; using empty block set map.");
-				config = new BlockSetConfig();
-		}
+		config = loadBlockSetConfig();
 		createBlockMap(config);
 		LOGGER.info("Block sets initialized");
 
@@ -197,6 +199,33 @@ public class WesterosTools implements ModInitializer {
 	}
 
 	private static class ConfigNotFoundException extends Exception {}
+
+	/*
+	 * Load the block sets from our own config folder or straight from the file that
+	 * WesterosBlocks exports, whichever is newer, so that exports never need copying.
+	 * Falls back to the other file if the newer one cannot be read.
+	 */
+	private static BlockSetConfig loadBlockSetConfig() {
+		boolean exportIsNewer = exportedBlockSetPath.toFile().lastModified() > blockSetConfigPath.toFile().lastModified();
+		List<Path> candidates = exportIsNewer
+				? List.of(exportedBlockSetPath, blockSetConfigPath)
+				: List.of(blockSetConfigPath, exportedBlockSetPath);
+
+		for (Path path : candidates) {
+			if (!Files.exists(path)) continue;
+			try {
+				BlockSetConfig loaded = loadModConfig(path.toString(), BlockSetConfig.class);
+				LOGGER.info("Loaded " + loaded.blocksets.size() + " block sets from " + path);
+				return loaded;
+			} catch (ConfigNotFoundException | JsonParseException ex) {
+				LOGGER.warn("Could not read block sets from " + path, ex);
+			}
+		}
+
+		LOGGER.warn("No usable " + BLOCK_SET_CONFIG + " found; using empty block set map. To create one, set"
+				+ " \"exportBlockDefinitions\": true in config/westerosblocks.json and restart.");
+		return new BlockSetConfig();
+	}
 
 	/*
 	 * Load config from external JSON, parsing into the given configType.
@@ -308,14 +337,28 @@ public class WesterosTools implements ModInitializer {
 	/*
 	 * Attempt to infer the variant of a given block ID from its name. Returns NULL
 	 * if no variant keyword is found (no default fallback).
+	 *
+	 * Keywords only match whole underscore-separated words ("sandstone" is not SAND).
+	 * The keyword ending last wins, then the longest, so "oak_fence_gate" is a
+	 * FENCE_GATE rather than a FENCE.
 	 */
 	public Variant tryInferBlockVariant(String id) {
+		String name = "_" + id.substring(id.indexOf(':') + 1) + "_";
+		Variant best = null;
+		int bestEnd = -1;
+		int bestLength = 0;
 		for (Variant typ : Variant.values()) {
-			if (id.contains(typ.toString().toLowerCase())) {
-				return typ;
+			String keyword = "_" + typ.toString().toLowerCase() + "_";
+			int start = name.lastIndexOf(keyword);
+			if (start < 0) continue;
+			int end = start + keyword.length();
+			if (end > bestEnd || (end == bestEnd && keyword.length() > bestLength)) {
+				best = typ;
+				bestEnd = end;
+				bestLength = keyword.length();
 			}
 		}
-		return null;
+		return best;
 	}
 
 	/*
@@ -342,16 +385,18 @@ public class WesterosTools implements ModInitializer {
 		}
 
 		// Check custom states map as a fallback
-		if (invCustomStatesMap.containsKey(id)) {
-			HashMap<String, String> invCustomStatesMapId = invCustomStatesMap.get(id);
-			for (String prop : properties) {
-				if (invCustomStatesMapId.containsKey(prop)) {
-					return invCustomStatesMapId.get(prop);
-				}
+		// (an entry matches when all of its comma-separated pairs do; most specific wins)
+		String match = null;
+		int matchPairs = 0;
+		for (Map.Entry<String, String> entry : invCustomStatesMap.getOrDefault(id, new HashMap<>()).entrySet()) {
+			String[] pairs = entry.getKey().split(",");
+			if (pairs.length > matchPairs && Arrays.stream(pairs).map(String::trim).allMatch(properties::contains)) {
+				match = entry.getValue();
+				matchPairs = pairs.length;
 			}
 		}
 
-		return null;
+		return match;
 	}
 
 	/* 
