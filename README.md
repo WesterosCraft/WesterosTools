@@ -1,6 +1,9 @@
 # WesterosTools
 
-A Fabric mod providing specialized build tools for the [WesterosCraft](https://www.westeroscraft.com/) server, designed to work alongside the WesterosBlocks modpack.
+Build tools for the [WesterosCraft](https://westeroscraft.com/) server that edit [WesterosBlocks](https://github.com/WesterosCraft/WesterosBlocks) blocks: Paint, Chisel/Sculpt, Extrude and a block data cycler, all with WorldEdit undo.
+
+- Download: [Modrinth](https://modrinth.com/mod/westerostools)
+- Agent and contributor notes: [AGENTS.md](AGENTS.md)
 
 ## Dependencies
 
@@ -12,7 +15,7 @@ A Fabric mod providing specialized build tools for the [WesterosCraft](https://w
 | [Fabric API](https://modrinth.com/mod/fabric-api) | 0.116.19+1.21.1 | Yes |
 | [WorldEdit](https://enginehub.org/worldedit/) (Fabric) | 7.3.8 | Yes |
 
-WorldEdit must be installed on the server for the mod to function. The FastAsyncWorldEdit Fabric port (2.15.1) also works in its place. Tools are bound using WorldEdit's session system and respect WorldEdit's permission model.
+WorldEdit is needed on the server only. WesterosCraft's FAWE-Fabric build also works in its place. Tools are bound using WorldEdit's session system and respect WorldEdit's permission model.
 
 ## Building
 
@@ -24,15 +27,9 @@ The project uses Gradle with [Fabric Loom](https://github.com/FabricMC/fabric-lo
 
 The compiled mod JAR will be output to `build/libs/`. Dependency versions can be adjusted in [gradle.properties](gradle.properties).
 
-To regenerate IDE project files (IntelliJ):
-
-```bash
-./gradlew genSources idea
-```
-
 ## Installation
 
-Place the built JAR (and its dependencies: Fabric API and WorldEdit) in the server's `mods/` folder.
+Install the mod and Fabric API on the server and on every client (it adds the tool items). Install WorldEdit or FAWE-Fabric on the server.
 
 ## Server Configuration
 
@@ -202,27 +199,3 @@ Paints blocks with a material from a block set, preserving the variant and block
 The `<blockset>` argument supports tab-completion from the loaded `blocksets.json`.
 
 ---
-
-## Project Structure
-
-```
-src/main/java/com/westeroscraft/westerostools/
-├── WesterosTools.java              # Mod entry point; config loading; block map management
-├── BlockSetConfig.java             # Top-level container for blocksets.json (GSON model)
-├── BlockSet.java                   # A named set of blocks (id, altname, list of BlockDef)
-├── BlockDef.java                   # A single block entry (block id + Variant enum)
-│
-├── commands/
-│   ├── WCTOOLCommand.java          # Registers /wctool and its subcommands
-│   └── BlockSetSuggestionProvider.java  # Tab-completion for block set names
-│
-└── tools/
-    ├── BlockDataCycler.java        # Data cycler tool (WorldEdit DoubleActionBlockTool)
-    ├── Extrude.java                # Extrude tool
-    ├── Paint.java                  # Paint tool
-    └── chisel/
-        ├── Chisel.java             # Chisel tool entry point (delegates to transition tables)
-        ├── ChiselHelper.java       # UV computation, binning, Transition record, table builders
-        ├── ChiselTransitions.java  # Transition table for chisel (left-click) mode
-        └── SculptTransitions.java  # Transition table for sculpt (right-click) mode
-```
