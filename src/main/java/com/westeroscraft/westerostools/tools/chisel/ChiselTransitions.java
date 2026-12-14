@@ -13,7 +13,7 @@ import static com.westeroscraft.westerostools.tools.chisel.ChiselHelper.trAllFac
 import static com.westeroscraft.westerostools.tools.chisel.ChiselHelper.trBothVertical;
 
 /**
- * Primary (left-click) chisel transitions
+ * Secondary (left-click) chisel transitions
  */
 class ChiselTransitions {
 

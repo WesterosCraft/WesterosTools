@@ -15,7 +15,7 @@ import static com.westeroscraft.westerostools.tools.chisel.ChiselHelper.trFace;
 import static com.westeroscraft.westerostools.tools.chisel.ChiselHelper.trBothVertical;
 
 /**
- * Secondary (right-click) chisel transitions
+ * Primary (right-click) sculpt transitions
  */
 class SculptTransitions {
 

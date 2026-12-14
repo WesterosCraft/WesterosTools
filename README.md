@@ -138,8 +138,8 @@ A variant of WorldEdit's built-in data cycler that automatically sets the `uncon
 
 | Click | Action |
 |---|---|
-| Left-click (primary) | Cycle the current property to its next value |
-| Right-click (secondary) | Switch to the next property to cycle |
+| Right-click (primary) | Cycle the current property to its next value |
+| Left-click (secondary) | Switch to the next property to cycle |
 
 ---
 
@@ -147,8 +147,8 @@ A variant of WorldEdit's built-in data cycler that automatically sets the `uncon
 
 Converts a block into a related variant from the same block set based on where the player clicks on the face. The clicked face is divided into a 3x3 UV grid (LOW/MID/HIGH on each axis), and the target variant is determined by a transition table.
 
-- **Left-click (primary)**: Sculpt mode - uses the sculpt transition table ([SculptTransitions](src/main/java/com/westeroscraft/westerostools/tools/chisel/SculptTransitions.java))
-- **Right-click (secondary)**: Chisel mode - uses the chisel transition table ([ChiselTransitions](src/main/java/com/westeroscraft/westerostools/tools/chisel/ChiselTransitions.java))
+- **Right-click (primary)**: Sculpt mode - uses the sculpt transition table ([SculptTransitions](src/main/java/com/westeroscraft/westerostools/tools/chisel/SculptTransitions.java))
+- **Left-click (secondary)**: Chisel mode - uses the chisel transition table ([ChiselTransitions](src/main/java/com/westeroscraft/westerostools/tools/chisel/ChiselTransitions.java))
 
 Both modes resolve the source block's set from `blocksets.json`, find the target variant, carry over compatible block state properties, and automatically set `unconnect=true` if the target block supports it. Changes are recorded in WorldEdit's undo history.
 
@@ -165,12 +165,12 @@ LOW  | outer_right stair (W)    | stair (N,bottom) | outer_left stair (E)      |
 
 ### `/wctool extrude` - Extrude
 
-Cycles directional block state properties in the direction the player is facing. Useful for extending wall connections, adjusting stair shapes, or toggling directional properties on WesterosBlocks custom blocks.
+Cycles the block state properties that point toward the clicked face. Useful for extending wall connections, adjusting stair shapes, or toggling directional properties on WesterosBlocks custom blocks.
 
 | Click | Action |
 |---|---|
-| Left-click (primary) | Extrude in the direction the player is facing |
-| Right-click (secondary) | Extrude in the opposite direction |
+| Right-click (primary) | Extrude toward the clicked face |
+| Left-click (secondary) | Extrude in the opposite direction |
 
 For blocks with a named directional property (e.g., `north`, `south`, `east`, `west`), the corresponding property is cycled. For stair blocks, the `shape` property is cycled among `inner_left`, `inner_right`, `straight` (forward) or `outer_left`, `outer_right`, `straight` (backward). Sets `unconnect=true` if present.
 
@@ -189,14 +189,14 @@ Paints blocks with a material from a block set, preserving the variant and block
 
 | Click | Action |
 |---|---|
-| Left-click (primary) | Paint the clicked block (or sphere of radius R) with the selected set |
-| Right-click (secondary) | Select the block set from the clicked block |
+| Right-click (primary) | Paint the clicked block (or sphere of radius R) with the selected set |
+| Left-click (secondary) | Select the block set from the clicked block |
 
 **Behavior:**
 
-- **Right-click** samples the clicked block. If it belongs to a known set (via `blocksets.json` or `custom_states.json`), that set is selected. Otherwise the block is treated as a singleton and painting will replace blocks with that exact block ID.
-- **Left-click (single block)**: Replaces the clicked block with the corresponding variant from the selected set, copying compatible block state properties.
-- **Left-click (radius > 1)**: Paints all blocks within a sphere of the given radius. In radius mode, only blocks whose variant can be inferred (solid, stairs, slab, wall, or fence) are painted - air and other non-matching blocks are skipped.
+- **Left-click** samples the clicked block. If it belongs to a known set (via `blocksets.json` or `custom_states.json`), that set is selected. Otherwise the block is treated as a singleton and painting will replace blocks with that exact block ID.
+- **Right-click (single block)**: Replaces the clicked block with the corresponding variant from the selected set, copying compatible block state properties.
+- **Right-click (radius > 1)**: Paints all blocks within a sphere of the given radius. In radius mode, only blocks whose variant can be inferred (solid, stairs, slab, wall, or fence) are painted - air and other non-matching blocks are skipped.
 - If `custom_states.json` defines a mapping for the source block ID, that mapping is applied instead of the standard variant lookup.
 
 The `<blockset>` argument supports tab-completion from the loaded `blocksets.json`.
@@ -223,6 +223,6 @@ src/main/java/com/westeroscraft/westerostools/
     └── chisel/
         ├── Chisel.java             # Chisel tool entry point (delegates to transition tables)
         ├── ChiselHelper.java       # UV computation, binning, Transition record, table builders
-        ├── ChiselTransitions.java  # Transition table for chisel (right-click) mode
-        └── SculptTransitions.java  # Transition table for sculpt (left-click) mode
+        ├── ChiselTransitions.java  # Transition table for chisel (left-click) mode
+        └── SculptTransitions.java  # Transition table for sculpt (right-click) mode
 ```
