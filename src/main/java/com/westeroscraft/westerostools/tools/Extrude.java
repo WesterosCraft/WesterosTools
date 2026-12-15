@@ -125,7 +125,6 @@ public class Extrude implements DoubleActionBlockTool {
 
         // Attempt to apply change
         try (EditSession editSession = session.createEditSession(player)) {
-            editSession.disableBuffering();
 
             try {
                 editSession.setBlock(blockPoint, newBlock);

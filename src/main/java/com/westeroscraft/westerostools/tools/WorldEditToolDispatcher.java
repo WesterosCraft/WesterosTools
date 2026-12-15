@@ -97,8 +97,19 @@ public class WorldEditToolDispatcher implements ToolDispatcher {
         com.sk89q.worldedit.util.Direction face = (mcFace == null) ? null : FabricAdapter.adaptEnumFacing(mcFace);
         Location clicked = new Location(player.getWorld(), pos.getX(), pos.getY(), pos.getZ());
 
-        return primary
-            ? tool.actPrimary(platform, config, player, session, clicked, face)
-            : tool.actSecondary(platform, config, player, session, clicked, face);
+        try {
+            return primary
+                ? tool.actPrimary(platform, config, player, session, clicked, face)
+                : tool.actSecondary(platform, config, player, session, clicked, face);
+        } catch (RuntimeException e) {
+            // FAWE stops an edit that is over a limit or outside the allowed region
+            // with its own unchecked exception. Matched by name because the mod is
+            // compiled against plain WorldEdit, which does not have the class.
+            if (!e.getClass().getName().startsWith("com.fastasyncworldedit.core.internal.exception.")) {
+                throw e;
+            }
+            player.printError(TextComponent.of(String.valueOf(e.getMessage())));
+            return true;
+        }
     }
 }

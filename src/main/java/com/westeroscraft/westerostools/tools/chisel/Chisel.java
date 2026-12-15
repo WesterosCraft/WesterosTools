@@ -179,7 +179,6 @@ public class Chisel implements DoubleActionBlockTool {
             if (isInvisibleWall(newBlock)) continue;
 
             try (EditSession editSession = session.createEditSession(player)) {
-                editSession.disableBuffering();
                 try {
                     editSession.setBlock(pos, newBlock);
                 } catch (MaxChangedBlocksException e) {

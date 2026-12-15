@@ -105,7 +105,6 @@ public class BlockDataCycler implements DoubleActionBlockTool {
                 if (isInvisibleWall(newBlock)) return true;
 
                 try (EditSession editSession = session.createEditSession(player)) {
-                    editSession.disableBuffering();
 
                     try {
                         editSession.setBlock(blockPoint, newBlock);

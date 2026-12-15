@@ -179,7 +179,6 @@ public class Paint implements DoubleActionBlockTool {
         BlockVector3 center = clicked.toVector().toBlockPoint();
 
         try (EditSession editSession = session.createEditSession(player)) {
-            editSession.disableBuffering();
             try {
                 if (radius <= 1.0) {
                     // Attempt to resolve variant first
