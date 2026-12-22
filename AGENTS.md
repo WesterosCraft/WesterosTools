@@ -50,6 +50,7 @@ There is no GitHub wiki for this repo.
 
 - Work on branch `fabric-1.21.1` of github.com/WesterosCraft/WesterosTools
   (`origin`). Ask Jacob before pushing.
-- Bump the version on every change, dependency bumps included. Never reuse a
-  released version.
+- Don't bump the version until Jacob says to deploy this mod to Modrinth. Until
+  then, keep working on the same unreleased version. Never reuse a released
+  version.
 - Test on the local dev server before any release.
