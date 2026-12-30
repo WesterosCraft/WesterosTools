@@ -127,6 +127,8 @@ Tools use WorldEdit's permission system. Grant the following permission nodes th
 
 All commands are under `/wctool`. Each command binds a tool to the item currently held in the player's main hand. Use `/tool unbind` to remove a tool binding.
 
+The four tools also exist as items in the WesterosTools creative tab. With a tool item in hand, a click on a door, gate, trapdoor, chest or lever only runs the tool: it doesn't open or switch the block. Holding the button down counts as one click.
+
 ---
 
 ### `/wctool cycler` - Block Data Cycler
@@ -193,7 +195,7 @@ Paints blocks with a material from a block set, preserving the variant and block
 
 - **Left-click** samples the clicked block. If it belongs to a known set (via `blocksets.json` or `custom_states.json`), that set is selected. Otherwise the block is treated as a singleton and painting will replace blocks with that exact block ID.
 - **Right-click (single block)**: Replaces the clicked block with the corresponding variant from the selected set, copying compatible block state properties.
-- **Right-click (radius > 1)**: Paints all blocks within a sphere of the given radius. In radius mode, only blocks whose variant can be inferred (solid, stairs, slab, wall, or fence) are painted - air and other non-matching blocks are skipped.
+- **Right-click (radius > 1)**: Paints all blocks within a sphere of the given radius. In radius mode, only blocks whose variant can be inferred (solid, stairs, slab, wall, or fence) are painted - air and other non-matching blocks are skipped. The largest radius is 50, or `max-radius` in the WorldEdit settings if that is lower.
 - If `custom_states.json` defines a mapping for the source block ID, that mapping is applied instead of the standard variant lookup.
 
 The `<blockset>` argument supports tab-completion from the loaded `blocksets.json`.

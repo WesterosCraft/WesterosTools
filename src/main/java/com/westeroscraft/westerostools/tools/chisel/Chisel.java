@@ -143,17 +143,15 @@ public class Chisel implements DoubleActionBlockTool {
 
         // Prefer the real model intersection (handles stairs/walls/slabs where the
         // clicked surface differs from the 1x1x1 grid face).  Fall back to the
-        // eye-ray vs full-block-face computation if the raycast is unavailable.
-        BlockVector3 pos;
+        // eye-ray vs full-block-face computation if the ray misses the model.
+        BlockVector3 pos = clicked.toVector().toBlockPoint();
         double[] uv;
-        ChiselHelper.HitInfo hit = ChiselHelper.raycastModel(player);
+        ChiselHelper.HitInfo hit = ChiselHelper.raycastModel(player, pos);
         if (hit != null) {
-            pos = hit.pos();
             face = hit.face();
             uv = hit.uv();
         } else {
             if (face == null) return false;
-            pos = clicked.toVector().toBlockPoint();
             uv = ChiselHelper.computeFaceUV(player, pos, face);
         }
         if (uv == null) return false;

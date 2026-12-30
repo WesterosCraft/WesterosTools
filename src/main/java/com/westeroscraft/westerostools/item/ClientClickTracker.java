@@ -22,11 +22,15 @@ public final class ClientClickTracker {
 
     private static boolean attackWasDown;
     private static boolean useWasDown;
+    // Counted here instead of using the world's game time, which stands still while
+    // the game is frozen (/tick freeze) and jumps when the server corrects it.
+    private static long clientTick;
     private static long lastAttackAccept = Long.MIN_VALUE;
     private static long lastUseAccept = Long.MIN_VALUE;
 
     /** Record end-of-tick button state; called from the client tick event. */
     public static void endTick(boolean attackDown, boolean useDown) {
+        clientTick++;
         attackWasDown = attackDown;
         useWasDown = useDown;
     }
@@ -36,20 +40,20 @@ public final class ClientClickTracker {
      * re-fires while the button stays held and the duplicate event vanilla
      * emits on the press tick itself.
      */
-    public static boolean acceptAttack(long gameTime) {
-        if (attackWasDown || lastAttackAccept == gameTime) {
+    public static boolean acceptAttack() {
+        if (attackWasDown || lastAttackAccept == clientTick) {
             return false;
         }
-        lastAttackAccept = gameTime;
+        lastAttackAccept = clientTick;
         return true;
     }
 
     /** True only for the first use event of a physical press; see {@link #acceptAttack}. */
-    public static boolean acceptUse(long gameTime) {
-        if (useWasDown || lastUseAccept == gameTime) {
+    public static boolean acceptUse() {
+        if (useWasDown || lastUseAccept == clientTick) {
             return false;
         }
-        lastUseAccept = gameTime;
+        lastUseAccept = clientTick;
         return true;
     }
 

@@ -89,11 +89,16 @@ public class Extrude implements DoubleActionBlockTool {
 
 				// Cycle state for forward or backward direction if it exists
         if (directionProperty != null) {
+						int size = directionProperty.getValues().size();
 						int index = directionProperty.getValues().indexOf(block.getState(directionProperty));
-						index = (index + 1) % directionProperty.getValues().size();
 						@SuppressWarnings("unchecked")
 						Property<Object> objProp = (Property<Object>) directionProperty;
-						newBlock = newBlock.with(objProp, directionProperty.getValues().get(index));
+						BaseBlock base = newBlock;
+						// Skip a value that would leave an invisible wall, so the cycle does not end there
+						for (int step = 1; step <= size; step++) {
+								newBlock = base.with(objProp, directionProperty.getValues().get((index + step) % size));
+								if (!isInvisibleWall(newBlock)) break;
+						}
         }
 
         // Otherwise if block has shape property (i.e., stairs), cycle that

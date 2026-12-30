@@ -13,11 +13,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
 
 /**
  * A custom item that drives one of the WesterosTools tools, identified by its
@@ -88,27 +86,15 @@ public class ToolItem extends Item {
         super.appendHoverText(stack, context, tooltip, flag);
     }
 
-    /**
-     * Right-click on a block -> primary action. The client reports SUCCESS
-     * without doing anything: the server runs the actual action, and consuming
-     * the click keeps vanilla from falling through to the off hand (which
-     * would e.g. also place the off-hand block on the same click).
-     */
-    @Override
-    public InteractionResult useOn(UseOnContext ctx) {
-        if (ctx.getLevel().isClientSide) {
-            return InteractionResult.SUCCESS;
-        }
-        if (!(ctx.getPlayer() instanceof ServerPlayer sp)) {
-            return InteractionResult.PASS;
-        }
-        boolean acted = dispatch(sp, ctx.getClickedPos(), ctx.getClickedFace(), true);
-        return acted ? InteractionResult.SUCCESS : InteractionResult.PASS;
+    /** Right-click on a block -> primary action. Invoked from the UseBlockCallback handler. */
+    public boolean runPrimary(ServerPlayer sp, BlockPos pos, Direction face) {
+        return dispatch(sp, pos, face, true);
     }
 
     /** Left-click on a block -> secondary action. Invoked from the AttackBlockCallback handler. */
     public boolean runSecondary(ServerPlayer sp, BlockPos pos, Direction face) {
-        long now = sp.level().getGameTime();
+        // not the game time, which stands still while the game is frozen
+        long now = sp.server.getTickCount();
         Long last = lastSecondaryTick.put(sp.getUUID(), now);
         if (last != null && now - last <= SECONDARY_ECHO_TICKS) {
             return false;

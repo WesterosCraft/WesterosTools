@@ -244,7 +244,7 @@ class ChiselTransitions {
          sr(LOW,  LOW,  "shape:inner_right,facing:west", Variant.STAIRS,   "shape:outer_left,facing:west"),
          sr(MID,  LOW,  "shape:inner_right,facing:west", Variant.STAIRS,   "shape:outer_left,facing:west"),
          sr(HIGH, LOW,  "shape:inner_right,facing:west", Variant.STAIRS,   "shape:straight,facing:west"),
-         sr(LOW,  MID,  "shape:inner_right,facing:west", Variant.STAIRS,   "shape:outer_right,facing:east"),
+         sr(LOW,  MID,  "shape:inner_right,facing:west", Variant.STAIRS,   "shape:outer_left,facing:east"),
          sr(MID,  MID,  "shape:inner_right,facing:west", Variant.SLAB,     "type:{src.half}"),
          sr(HIGH, MID,  "shape:inner_right,facing:west", Variant.STAIRS,   "shape:straight,facing:west"),
          sr(LOW,  HIGH, "shape:inner_right,facing:west", Variant.STAIRS,   "shape:straight,facing:north"),

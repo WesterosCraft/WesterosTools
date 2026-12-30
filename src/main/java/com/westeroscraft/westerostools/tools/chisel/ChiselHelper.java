@@ -12,8 +12,8 @@ import com.westeroscraft.westerostools.WesterosTools;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,8 +55,11 @@ class ChiselHelper {
     @Nullable
     static double[] computeFaceUV(Player player, BlockVector3 blockPos, Direction face) {
         Location eyeLoc = player.getLocation();
-        // getLocation() returns feet position; add standard eye height offset
-        double ex = eyeLoc.getX(), ey = eyeLoc.getY() + 1.62, ez = eyeLoc.getZ();
+        // getLocation() returns feet position; add the eye height, which is lower while sneaking
+        ServerPlayer sp = WesterosTools.server == null ? null
+            : WesterosTools.server.getPlayerList().getPlayer(player.getUniqueId());
+        double eyeHeight = sp == null ? 1.62 : sp.getEyeHeight();
+        double ex = eyeLoc.getX(), ey = eyeLoc.getY() + eyeHeight, ez = eyeLoc.getZ();
 
         double yaw   = Math.toRadians(eyeLoc.getYaw());
         double pitch = Math.toRadians(eyeLoc.getPitch());
@@ -130,13 +133,13 @@ class ChiselHelper {
     }
 
     /**
-     * Result of a precise model raycast: the clicked block position, the actual
-     * face of the model sub-shape that was hit, and the UV on that face.
+     * Result of a precise model raycast: the actual face of the model sub-shape
+     * that was hit, and the UV on that face.
      */
-    record HitInfo(BlockVector3 pos, Direction face, double[] uv) {}
+    record HitInfo(Direction face, double[] uv) {}
 
     /**
-     * Raycast against the block's real visual outline shape (the same shape used
+     * Raycast against the clicked block's real visual outline shape (the same shape used
      * for the player's crosshair target), giving the exact model intersection
      * rather than the 1x1x1 grid face plane.
      *
@@ -144,26 +147,34 @@ class ChiselHelper {
      * face and UV of the actual model surface clicked, which can differ from where
      * the eye ray meets the full-block boundary.
      *
-     * Returns null if the player is not a Fabric player or the crosshair is not on
-     * a block (caller should fall back to computeFaceUV).
+     * Only the clicked block is tested. The server can see a slightly older view
+     * direction than the one the player clicked with, and a raycast into the world
+     * could then hit, and change, the block next to it.
+     *
+     * Returns null if the player is not a Fabric player or the eye ray misses the
+     * block (caller should fall back to computeFaceUV).
      */
     @Nullable
-    static HitInfo raycastModel(Player player) {
+    static HitInfo raycastModel(Player player, BlockVector3 pos) {
         if (WesterosTools.server == null) return null;
         ServerPlayer sp = WesterosTools.server.getPlayerList().getPlayer(player.getUniqueId());
         if (sp == null) return null;
 
-        // pick() uses ClipContext.Block.OUTLINE -> the visual model shape.
-        HitResult hit = sp.pick(sp.blockInteractionRange(), 1.0f, false);
-        if (!(hit instanceof BlockHitResult bhr) || bhr.getType() != HitResult.Type.BLOCK) return null;
+        BlockPos bp = FabricAdapter.toBlockPos(pos);
+        Vec3 eye = sp.getEyePosition();
+        // a little further than the interaction range, which is measured to the block's edge
+        Vec3 end = eye.add(sp.getViewVector(1.0f).scale(sp.blockInteractionRange() + 2.0));
+        BlockHitResult bhr = sp.level().getBlockState(bp)
+            .getShape(sp.level(), bp, CollisionContext.of(sp))
+            .clip(eye, end, bp);
+        if (bhr == null) return null;
 
-        BlockPos bp = bhr.getBlockPos();
         Vec3 p = bhr.getLocation();
         Direction face = FabricAdapter.adaptEnumFacing(bhr.getDirection());
 
         double[] uv = localToUV(face, p.x - bp.getX(), p.y - bp.getY(), p.z - bp.getZ());
         if (uv == null) return null;
-        return new HitInfo(FabricAdapter.adapt(bp), face, uv);
+        return new HitInfo(face, uv);
     }
 
     /**

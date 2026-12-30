@@ -102,7 +102,7 @@ public class WesterosTools implements ModInitializer {
 		ModItemGroups.initialize();
 
 		// Left-click (attack) on a block with a tool item -> tool secondary action.
-		// Right-click is handled by ToolItem.useOn. Tool items never mine, so cancel
+		// Right-click is handled below. Tool items never mine, so cancel
 		// the break on BOTH sides: cancelling only server-side would let the client
 		// predict a break (instant in creative) that the server rejects, leaving a
 		// ghost block for actions that don't edit the clicked block. The secondary
@@ -123,7 +123,7 @@ public class WesterosTools implements ModInitializer {
 						return InteractionResult.PASS;
 				}
 				if (world.isClientSide) {
-						return ClientClickTracker.acceptAttack(world.getGameTime())
+						return ClientClickTracker.acceptAttack()
 								? InteractionResult.SUCCESS : InteractionResult.FAIL;
 				}
 				if (player instanceof ServerPlayer sp) {
@@ -136,15 +136,23 @@ public class WesterosTools implements ModInitializer {
 		// (vanilla hold-to-use), which turns a slightly long click into several
 		// primary actions. Gate it the same way: re-fires while held return FAIL
 		// before the client sends the use packet, so the server only ever sees the
-		// first click of a press. Server side stays PASS so vanilla proceeds to
-		// ToolItem.useOn.
+		// first click of a press. The action runs here and not in Item.useOn, because
+		// vanilla lets doors, gates and chests react to the click before the item does.
 		UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-				if (world.isClientSide
-						&& player.getItemInHand(hand).getItem() instanceof ToolItem
-						&& !ClientClickTracker.acceptUse(world.getGameTime())) {
-						return InteractionResult.FAIL;
+				if (!(player.getItemInHand(hand).getItem() instanceof ToolItem tool)) {
+						return InteractionResult.PASS;
 				}
-				return InteractionResult.PASS;
+				if (player.isSpectator()) {
+						return InteractionResult.PASS;
+				}
+				if (world.isClientSide) {
+						return ClientClickTracker.acceptUse()
+								? InteractionResult.SUCCESS : InteractionResult.FAIL;
+				}
+				if (player instanceof ServerPlayer sp) {
+						tool.runPrimary(sp, hit.getBlockPos(), hit.getDirection());
+				}
+				return InteractionResult.SUCCESS;
 		});
 
 		// Release a player's per-player Paint tool when they disconnect.

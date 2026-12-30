@@ -39,6 +39,10 @@ public class Paint implements DoubleActionBlockTool {
         Variant.SOLID, Variant.STAIRS, Variant.SLAB, Variant.WALL, Variant.FENCE
     );
 
+    // Every block in the sphere is read on the server thread. Radius 50 takes about half a
+    // second; without a limit, radius 200 stops the server for many seconds.
+    private static final int MAX_PAINT_RADIUS = 50;
+
     private WesterosTools wt;
     private String selectedId = null;
     private String selectedSet = null;
@@ -170,8 +174,9 @@ public class Paint implements DoubleActionBlockTool {
             player.printError(TextComponent.of("Paint material not selected"));
             return true;
         }
-        if (radius > 1.0 && config.maxRadius >= 0 && radius > config.maxRadius) {
-            player.printError(TextComponent.of("Radius " + radius + " exceeds maximum allowed radius of " + config.maxRadius));
+        int maxRadius = config.maxRadius >= 0 ? Math.min(config.maxRadius, MAX_PAINT_RADIUS) : MAX_PAINT_RADIUS;
+        if (radius > 1.0 && radius > maxRadius) {
+            player.printError(TextComponent.of("Radius " + radius + " exceeds maximum allowed radius of " + maxRadius));
             return true;
         }
 

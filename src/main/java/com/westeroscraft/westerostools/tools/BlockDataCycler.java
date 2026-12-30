@@ -89,11 +89,17 @@ public class BlockDataCycler implements DoubleActionBlockTool {
             }
 
             if (forward) {
+                int size = currentProperty.getValues().size();
                 int index = currentProperty.getValues().indexOf(block.getState(currentProperty));
-                index = (index + 1) % currentProperty.getValues().size();
                 @SuppressWarnings("unchecked")
                 Property<Object> objProp = (Property<Object>) currentProperty;
-                BaseBlock newBlock = block.with(objProp, currentProperty.getValues().get(index));
+                BaseBlock newBlock = block;
+                // Skip a value that would leave an invisible wall, so the cycle does not end there
+                for (int step = 0; step < size; step++) {
+                    index = (index + 1) % size;
+                    newBlock = block.with(objProp, currentProperty.getValues().get(index));
+                    if (!isInvisibleWall(newBlock)) break;
+                }
 
                 // Attempt to set unconnect state if it exists
                 Property<?> unconnectProperty = block.getStates().keySet().stream().filter(isUnconnect).findFirst().orElse(null);
